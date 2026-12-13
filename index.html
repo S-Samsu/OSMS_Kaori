@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OSMS | Dashboard</title>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <aside class="sidebar">
+      <h2>OSMS.</h2>
+      <nav>
+        <a href="#" class="active">Dashboard</a>
+        <a href="#">Orders</a>
+        <a href="#">Products</a>
+        <a href="#">Inventory</a>
+        <a href="#">Customers</a>
+        <a href="#">Reports</a>
+      </nav>
+    </aside>
+
+    <main class="main-content">
+      <header>
+        <h1>Dashboard</h1>
+        <p>Welcome back! Here's your store overview.</p>
+        <p id="today"></p>
+      </header>
+
+      <section class="stats">
+        <div class="stat-card">
+          <p>Total Sales</p>
+          <h2>฿24,500</h2>
+        </div>
+        <div class="stat-card">
+          <p>Total Orders</p>
+          <h2>128</h2>
+        </div>
+        <div class="stat-card">
+          <p>Pending Orders</p>
+          <h2>12</h2>
+        </div>
+        <div class="stat-card">
+          <p>Low Stock</p>
+          <h2>5</h2>
+        </div>
+      </section>
+
+      <section class="orders">
+        <h2>Recent Orders</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Order ID</th>
+              <th>Customer</th>
+              <th>Channel</th>
+              <th>Amount</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>#OS001</td>
+              <td>Alex</td>
+              <td>LINE</td>
+              <td>฿850</td>
+              <td>Pending</td>
+            </tr>
+            <tr>
+              <td>#OS002</td>
+              <td>Sarah</td>
+              <td>Instagram</td>
+              <td>฿1,200</td>
+              <td>Completed</td>
+            </tr>
+            <tr>
+              <td>#OS003</td>
+              <td>John</td>
+              <td>LINE</td>
+              <td>฿650</td>
+              <td>Processing</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </main>
+
+    <script src="js/script.js"></script>
+  </body>
+</html>
