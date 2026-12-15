@@ -1,0 +1,543 @@
+// =================================
+// 1. PRODUCT DATA
+// =================================
+
+const products = [
+  {
+    id: 1,
+    sku: "PROD-001",
+    name: "Product A",
+    price: 250,
+    stock: 10,
+  },
+  {
+    id: 2,
+    sku: "PROD-002",
+    name: "Product B",
+    price: 350,
+    stock: 8,
+  },
+  {
+    id: 3,
+    sku: "PROD-003",
+    name: "Product C",
+    price: 150,
+    stock: 15,
+  },
+  {
+    id: 4,
+    sku: "PROD-004",
+    name: "Product D",
+    price: 450,
+    stock: 5,
+  },
+];
+
+// =================================
+// 2. SHOPPING CART
+// =================================
+
+let cart = [];
+let salesHistory = [];
+
+// =================================
+// 3. RENDER PRODUCTS
+// =================================
+
+const productList = document.getElementById("product-list");
+
+function renderProducts() {
+  productList.innerHTML = "";
+
+  products.forEach((product) => {
+    const productCard = document.createElement("div");
+
+    productCard.className = "col-12 col-sm-6 col-lg-4";
+
+    productCard.innerHTML = `
+      <div class="card h-100 shadow-sm">
+        <div class="card-body">
+          <h5 class="card-title">${product.name}</h5>
+
+          <p class="text-secondary mb-1">
+            SKU: ${product.sku}
+          </p>
+
+          <h4 class="text-primary">
+            ฿${product.price.toLocaleString("en-US")}
+          </h4>
+
+          <span class="badge text-bg-success">
+            Stock: ${product.stock}
+          </span>
+
+          <button
+            class="btn btn-primary w-100 mt-3"
+            onclick="addToCart(${product.id})">
+            Add to Cart
+          </button>
+        </div>
+      </div>
+    `;
+
+    productList.appendChild(productCard);
+  });
+}
+
+// =================================
+// 4. ADD TO CART
+// =================================
+
+function addToCart(productId) {
+  const product = products.find((p) => p.id === productId);
+
+  if (!product) return;
+
+  const cartItem = cart.find((item) => item.id === productId);
+
+  const currentQuantity = cartItem ? cartItem.quantity : 0;
+
+  if (currentQuantity >= product.stock) {
+    alert("Not enough stock!");
+    return;
+  }
+
+  if (cartItem) {
+    cartItem.quantity++;
+  } else {
+    cart.push({
+      ...product,
+      quantity: 1,
+    });
+  }
+
+  renderCart();
+}
+
+// =================================
+// SALES HISTORY
+// =================================
+
+function renderSalesHistory() {
+  const historyElement = document.getElementById("sales-history");
+  const countElement = document.getElementById("sales-count");
+  const totalElement = document.getElementById("total-sales");
+
+  historyElement.innerHTML = "";
+
+  countElement.textContent = `${salesHistory.length} Orders`;
+
+  const totalSales = salesHistory.reduce((sum, order) => sum + order.total, 0);
+
+  totalElement.textContent = `฿${totalSales.toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+  })}`;
+
+  if (salesHistory.length === 0) {
+    historyElement.innerHTML = `
+      <tr>
+        <td colspan="5" class="text-center text-secondary">
+          No sales yet.
+        </td>
+      </tr>
+    `;
+    return;
+  }
+
+  salesHistory.forEach((order) => {
+    const row = document.createElement("tr");
+
+    row.innerHTML = `
+      <td>${order.id}</td>
+      <td>${order.date.toLocaleString("en-GB")}</td>
+      <td>${order.method}</td>
+      <td>฿${order.total.toLocaleString("en-US")}</td>
+      <td>
+        <button class="btn btn-sm btn-outline-primary"
+          onclick="viewSale('${order.id}')">
+          View
+        </button>
+      </td>
+    `;
+
+    historyElement.appendChild(row);
+  });
+}
+
+function viewSale(orderId) {
+  const order = salesHistory.find((item) => item.id === orderId);
+
+  if (!order) return;
+
+  renderReceipt(order);
+
+  bootstrap.Modal.getOrCreateInstance(
+    document.getElementById("receiptModal"),
+  ).show();
+}
+
+// =================================
+// 5. RENDER CART
+// =================================
+
+function renderCart() {
+  const cartItems = document.getElementById("cart-items");
+  const cartTotal = document.getElementById("cart-total");
+
+  cartItems.innerHTML = "";
+
+  if (cart.length === 0) {
+    cartItems.innerHTML = '<p class="text-secondary">Your cart is empty.</p>';
+  }
+
+  cart.forEach((item) => {
+    const itemElement = document.createElement("div");
+
+    itemElement.className =
+      "d-flex justify-content-between align-items-center border-bottom py-3";
+
+    itemElement.innerHTML = `
+      <div>
+        <strong>${item.name}</strong>
+
+        <div class="text-secondary small">
+          ฿${item.price} × ${item.quantity}
+        </div>
+      </div>
+
+      <div class="d-flex align-items-center gap-2">
+
+        <button
+          class="btn btn-outline-secondary btn-sm"
+          onclick="updateQuantity(${item.id}, -1)">
+          −
+        </button>
+
+        <span class="fw-bold">${item.quantity}</span>
+
+        <button
+          class="btn btn-outline-secondary btn-sm"
+          onclick="updateQuantity(${item.id}, 1)">
+          +
+        </button>
+
+        <button
+          class="btn btn-outline-danger btn-sm"
+          onclick="removeFromCart(${item.id})">
+          Remove
+        </button>
+
+      </div>
+    `;
+
+    cartItems.appendChild(itemElement);
+  });
+
+  const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+
+  cartTotal.textContent = `฿${total.toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+  })}`;
+}
+
+// =================================
+// 6. UPDATE QUANTITY
+// =================================
+
+function updateQuantity(productId, change) {
+  const cartItem = cart.find((item) => item.id === productId);
+
+  const product = products.find((item) => item.id === productId);
+
+  if (!cartItem || !product) return;
+
+  const newQuantity = cartItem.quantity + change;
+
+  if (newQuantity > product.stock) {
+    alert("Not enough stock!");
+    return;
+  }
+
+  if (newQuantity <= 0) {
+    removeFromCart(productId);
+    return;
+  }
+
+  cartItem.quantity = newQuantity;
+
+  renderCart();
+}
+
+// =================================
+// 7. REMOVE FROM CART
+// =================================
+
+function removeFromCart(productId) {
+  cart = cart.filter((item) => item.id !== productId);
+
+  renderCart();
+}
+
+// =================================
+// 9. CHECKOUT SYSTEM
+// =================================
+
+let checkoutModal;
+
+// Open Checkout
+function openCheckout() {
+  if (cart.length === 0) {
+    alert("Your cart is empty!");
+    return;
+  }
+
+  const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+
+  document.getElementById("checkout-total").textContent =
+    `฿${total.toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+    })}`;
+
+  document.getElementById("payment-method").value = "CASH";
+  document.getElementById("cash-received").value = "";
+  document.getElementById("cash-change").textContent = "฿0.00";
+  document.getElementById("transfer-verified").checked = false;
+
+  handlePaymentMethod();
+
+  checkoutModal = bootstrap.Modal.getOrCreateInstance(
+    document.getElementById("checkoutModal"),
+  );
+
+  checkoutModal.show();
+}
+
+// Switch Payment Method
+function handlePaymentMethod() {
+  const method = document.getElementById("payment-method").value;
+
+  document
+    .getElementById("cash-section")
+    .classList.toggle("d-none", method !== "CASH");
+
+  document
+    .getElementById("transfer-section")
+    .classList.toggle("d-none", method !== "TRANSFER");
+}
+
+// Calculate Change
+function calculateChange() {
+  const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+
+  const received = Number(document.getElementById("cash-received").value);
+
+  const change = received - total;
+
+  document.getElementById("cash-change").textContent = `฿${Math.max(
+    0,
+    change,
+  ).toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+  })}`;
+}
+
+// Confirm Checkout
+
+function confirmCheckout() {
+  if (cart.length === 0) {
+    alert("Your cart is empty!");
+    return;
+  }
+
+  const method = document.getElementById("payment-method").value;
+
+  const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+
+  let received = total;
+
+  if (method === "CASH") {
+    received = Number(document.getElementById("cash-received").value);
+
+    if (!Number.isFinite(received) || received < total) {
+      alert("Cash received is insufficient!");
+      return;
+    }
+  }
+
+  if (method === "TRANSFER") {
+    const verified = document.getElementById("transfer-verified").checked;
+
+    if (!verified) {
+      alert("Please verify the transfer first!");
+      return;
+    }
+  }
+
+  // Check stock again before completing sale
+  for (const item of cart) {
+    const product = products.find((p) => p.id === item.id);
+
+    if (!product || item.quantity > product.stock) {
+      alert("Insufficient stock!");
+      return;
+    }
+  }
+
+  // Create order information
+  const order = {
+    id: "POS-" + Date.now(),
+    date: new Date(),
+    method: method,
+    total: total,
+    received: received,
+    change: received - total,
+    items: cart.map((item) => ({ ...item })),
+  };
+
+  // Deduct stock
+  order.items.forEach((item) => {
+    const product = products.find((p) => p.id === item.id);
+    product.stock -= item.quantity;
+  });
+
+  salesHistory.unshift(order);
+  renderSalesHistory();
+
+  // Show receipt
+  renderReceipt(order);
+
+  checkoutModal.hide();
+
+  renderProducts();
+  renderCart();
+
+  bootstrap.Modal.getOrCreateInstance(
+    document.getElementById("receiptModal"),
+  ).show();
+}
+
+// =================================
+// RECEIPT SYSTEM
+// =================================
+
+function renderReceipt(order) {
+  document.getElementById("receipt-order").textContent = order.id;
+
+  document.getElementById("receipt-date").textContent =
+    order.date.toLocaleString("en-GB");
+
+  document.getElementById("receipt-payment").textContent =
+    order.method === "CASH" ? "Cash" : "Bank Transfer";
+
+  const receiptItems = document.getElementById("receipt-items");
+
+  receiptItems.innerHTML = "";
+
+  order.items.forEach((item) => {
+    const row = document.createElement("div");
+
+    row.className = "d-flex justify-content-between mb-2";
+
+    row.innerHTML = `
+      <div>
+        ${item.name}
+        <div class="text-secondary small">
+          ${item.quantity} × ฿${item.price}
+        </div>
+      </div>
+
+      <strong>
+        ฿${(item.price * item.quantity).toLocaleString("en-US")}
+      </strong>
+    `;
+
+    receiptItems.appendChild(row);
+  });
+
+  document.getElementById("receipt-total").textContent =
+    `฿${order.total.toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+    })}`;
+}
+
+// New Sale
+
+function newSale() {
+  // Clear cart
+  cart = [];
+
+  // Reset payment fields
+  document.getElementById("payment-method").value = "CASH";
+  document.getElementById("cash-received").value = "";
+  document.getElementById("cash-change").textContent = "฿0.00";
+  document.getElementById("transfer-verified").checked = false;
+
+  // Reset payment method display
+  handlePaymentMethod();
+
+  // Refresh POS
+  renderProducts();
+  renderCart();
+
+  // Close receipt
+  const receiptElement = document.getElementById("receiptModal");
+  const modal = bootstrap.Modal.getOrCreateInstance(receiptElement);
+  modal.hide();
+}
+
+// Print Receipt
+function printReceipt() {
+  const receiptContent = document.getElementById("receipt-content").innerHTML;
+
+  const printWindow = window.open("", "_blank");
+
+  if (!printWindow) {
+    alert("Please allow pop-ups to print the receipt.");
+    return;
+  }
+
+  printWindow.document.write(`
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <title>KAORI STORE Receipt</title>
+      <style>
+        body {
+          font-family: Arial, sans-serif;
+          padding: 20px;
+          max-width: 400px;
+          margin: auto;
+        }
+
+        .text-center { text-align: center; }
+        .text-secondary { color: #777; }
+        .text-success { color: green; }
+        .d-flex {
+          display: flex;
+          justify-content: space-between;
+        }
+        .mb-2 { margin-bottom: 10px; }
+        hr { border: 0; border-top: 1px dashed #ccc; }
+      </style>
+    </head>
+    <body>
+      ${receiptContent}
+      <script>
+        window.onload = function() {
+          window.print();
+        };
+      <\/script>
+    </body>
+    </html>
+  `);
+
+  printWindow.document.close();
+}
+
+// =================================
+// 8. INITIALIZE POS
+// =================================
+
+renderProducts();
+renderCart();
+renderSalesHistory();
