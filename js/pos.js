@@ -144,6 +144,204 @@ function renderProducts() {
   });
 }
 
+function loadStockMovements() {
+  const savedMovements = localStorage.getItem("osms_stock_movements");
+
+  if (!savedMovements) return [];
+
+  try {
+    return JSON.parse(savedMovements).map((movement) => ({
+      ...movement,
+      date: new Date(movement.date),
+    }));
+  } catch (error) {
+    console.error("Could not load stock movements:", error);
+    return [];
+  }
+}
+
+let stockMovements = loadStockMovements();
+
+function saveStockMovements() {
+  localStorage.setItem("osms_stock_movements", JSON.stringify(stockMovements));
+}
+
+// =================================
+// INVENTORY MANAGEMENT
+// =================================
+
+function renderInventory() {
+  const productCount = document.getElementById("inventory-product-count");
+
+  const totalStock = document.getElementById("inventory-total-stock");
+
+  const stockList = document.getElementById("inventory-stock-list");
+
+  const stockProduct = document.getElementById("stock-product");
+
+  // Product count
+  productCount.textContent = products.length;
+
+  // Total stock
+  const total = products.reduce((sum, product) => sum + product.stock, 0);
+
+  totalStock.textContent = total;
+
+  // Stock overview
+  stockList.innerHTML = "";
+
+  products.forEach((product) => {
+    const row = document.createElement("tr");
+
+    row.innerHTML = `
+      <td>${product.name}</td>
+      <td>${product.sku}</td>
+      <td>${product.stock}</td>
+    `;
+
+    stockList.appendChild(row);
+  });
+
+  // Product dropdown
+  stockProduct.innerHTML = `
+    <option value="">Select Product</option>
+  `;
+
+  products.forEach((product) => {
+    const option = document.createElement("option");
+
+    option.value = product.id;
+    option.textContent = product.name;
+
+    stockProduct.appendChild(option);
+  });
+}
+
+function renderStockMovements() {
+  const movementList = document.getElementById("stock-movement-list");
+
+  movementList.innerHTML = "";
+
+  stockMovements.forEach((movement) => {
+    const row = document.createElement("tr");
+
+    row.innerHTML = `
+      <td>${movement.date.toLocaleString()}</td>
+      <td>${movement.productName}</td>
+      <td>${movement.type}</td>
+      <td>${movement.quantity}</td>
+      <td>${movement.reason}</td>
+    `;
+
+    movementList.appendChild(row);
+  });
+}
+
+function addStock() {
+  const productId = Number(document.getElementById("stock-product").value);
+
+  const quantity = Number(document.getElementById("stock-quantity").value);
+
+  const reason = document.getElementById("stock-reason").value.trim();
+
+  const product = products.find((item) => item.id === productId);
+
+  // Validate product
+  if (!product) {
+    alert("Please select a product.");
+    return;
+  }
+
+  // Validate quantity
+  if (!Number.isInteger(quantity) || quantity <= 0) {
+    alert("Please enter a valid quantity.");
+    return;
+  }
+
+  // Validate reason
+  if (!reason) {
+    alert("Please enter a reason.");
+    return;
+  }
+
+  // Increase stock
+  product.stock += quantity;
+
+  // Save stock
+  saveProductStock();
+
+  // Record stock movement
+  stockMovements.unshift({
+    id: "STK-" + Date.now(),
+    date: new Date(),
+    productId: product.id,
+    productName: product.name,
+    type: "IN",
+    quantity: quantity,
+    reason: reason,
+  });
+
+  saveStockMovements();
+
+  // Refresh UI
+  renderProducts();
+  renderInventory();
+  renderStockMovements();
+
+  // Clear form
+  document.getElementById("stock-quantity").value = "";
+  document.getElementById("stock-reason").value = "";
+
+  alert("Stock added successfully!");
+}
+
+// =================================
+// INVENTORY MANAGEMENT
+// =================================
+
+function renderInventory() {
+  const productCount = document.getElementById("inventory-product-count");
+
+  const totalStock = document.getElementById("inventory-total-stock");
+
+  const stockList = document.getElementById("inventory-stock-list");
+
+  const stockProduct = document.getElementById("stock-product");
+
+  productCount.textContent = products.length;
+
+  const total = products.reduce((sum, product) => sum + product.stock, 0);
+
+  totalStock.textContent = total;
+
+  stockList.innerHTML = "";
+
+  products.forEach((product) => {
+    const row = document.createElement("tr");
+
+    row.innerHTML = `
+      <td>${product.name}</td>
+      <td>${product.sku}</td>
+      <td>${product.stock}</td>
+    `;
+
+    stockList.appendChild(row);
+  });
+
+  stockProduct.innerHTML = `
+    <option value="">Select Product</option>
+  `;
+
+  products.forEach((product) => {
+    const option = document.createElement("option");
+
+    option.value = product.id;
+    option.textContent = product.name;
+
+    stockProduct.appendChild(option);
+  });
+}
+
 // =================================
 // 4. ADD TO CART
 // =================================
@@ -454,29 +652,57 @@ function confirmCheckout() {
     items: cart.map((item) => ({ ...item })),
   };
 
-  // Deduct stock
+  // Deduct stock and record stock movement
   order.items.forEach((item) => {
     const product = products.find((p) => p.id === item.id);
+
     product.stock -= item.quantity;
+
+    stockMovements.unshift({
+      id: "STK-" + Date.now() + "-" + product.id,
+      date: new Date(),
+      productId: product.id,
+      productName: product.name,
+      type: "OUT",
+      quantity: item.quantity,
+      reason: "POS Sale " + order.id,
+    });
   });
 
+  // Save stock and movements
   saveProductStock();
+  saveStockMovements();
 
+  // Save order to Sales History
   salesHistory.unshift(order);
   saveSalesHistory();
-  renderSalesHistory();
 
-  // Show receipt
+  // Refresh all related sections
+  renderSalesHistory();
+  renderProducts();
+  renderInventory();
+  renderStockMovements();
+
+  // Prepare receipt
   renderReceipt(order);
 
-  checkoutModal.hide();
-
-  renderProducts();
+  // Clear cart
+  cart = [];
   renderCart();
 
-  bootstrap.Modal.getOrCreateInstance(
-    document.getElementById("receiptModal"),
-  ).show();
+  // Close Checkout and open Receipt
+  const checkoutElement = document.getElementById("checkoutModal");
+  const receiptElement = document.getElementById("receiptModal");
+
+  checkoutElement.addEventListener(
+    "hidden.bs.modal",
+    function () {
+      bootstrap.Modal.getOrCreateInstance(receiptElement).show();
+    },
+    { once: true },
+  );
+
+  checkoutModal.hide();
 }
 
 // =================================
@@ -604,3 +830,73 @@ function printReceipt() {
 renderProducts();
 renderCart();
 renderSalesHistory();
+renderInventory();
+renderStockMovements();
+renderProductManagement();
+
+// =================================
+// SIDEBAR NAVIGATION
+// =================================
+
+const sidebarLinks = document.querySelectorAll(".sidebar-link");
+const pages = document.querySelectorAll(".pos-page");
+
+sidebarLinks.forEach((link) => {
+  link.addEventListener("click", function (event) {
+    event.preventDefault();
+
+    const pageName = this.dataset.page;
+
+    if (!pageName) return;
+
+    const selectedPage = document.getElementById(`page-${pageName}`);
+
+    if (!selectedPage) {
+      console.warn("Page not found:", pageName);
+      return;
+    }
+
+    pages.forEach((page) => {
+      page.classList.add("d-none");
+    });
+
+    selectedPage.classList.remove("d-none");
+
+    sidebarLinks.forEach((item) => {
+      item.classList.remove("active");
+    });
+
+    this.classList.add("active");
+  });
+});
+
+// =================================
+// PRODUCT MANAGEMENT
+// =================================
+
+function renderProductManagement() {
+  const container = document.getElementById("product-management-list");
+
+  if (!container) return;
+
+  container.innerHTML = products
+    .map((product) => {
+      return `
+        <tr>
+          <td>${product.sku}</td>
+          <td>${product.name}</td>
+          <td>฿${Number(product.price).toFixed(2)}</td>
+          <td>${product.stock}</td>
+          <td>
+            <button class="btn btn-sm btn-outline-secondary" disabled>
+              Edit
+            </button>
+            <button class="btn btn-sm btn-outline-danger" disabled>
+              Delete
+            </button>
+          </td>
+        </tr>
+      `;
+    })
+    .join("");
+}

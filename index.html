@@ -20,6 +20,18 @@
     </aside>
 
     <main class="main-content">
+      <div class="topbar">
+        <div class="topbar-brand">KAORI STORE</div>
+
+        <div class="topbar-user">
+          <div class="user-avatar">A</div>
+          <div class="user-info">
+            <strong>Administrator</strong>
+            <span>Store Manager</span>
+          </div>
+        </div>
+      </div>
+
       <header>
         <h1>Dashboard</h1>
         <p>Welcome back! Here's your store overview.</p>
@@ -28,25 +40,52 @@
 
       <section class="stats">
         <div class="stat-card">
-          <p>Total Sales</p>
+          <div class="stat-card-top">
+            <span>Total Sales</span>
+            <span class="stat-icon">฿</span>
+          </div>
           <h2>฿24,500</h2>
+          <p class="stat-description">Total revenue</p>
         </div>
+
         <div class="stat-card">
-          <p>Total Orders</p>
+          <div class="stat-card-top">
+            <span>Total Orders</span>
+            <span class="stat-icon">▤</span>
+          </div>
           <h2>128</h2>
+          <p class="stat-description">All orders</p>
         </div>
+
         <div class="stat-card">
-          <p>Pending Orders</p>
+          <div class="stat-card-top">
+            <span>Pending Orders</span>
+            <span class="stat-icon">◷</span>
+          </div>
           <h2>12</h2>
+          <p class="stat-description">Awaiting confirmation</p>
         </div>
+
         <div class="stat-card">
-          <p>Low Stock</p>
+          <div class="stat-card-top">
+            <span>Low Stock</span>
+            <span class="stat-icon">◇</span>
+          </div>
           <h2>5</h2>
+          <p class="stat-description">Products need restocking</p>
         </div>
       </section>
 
       <section class="orders">
-        <h2>Recent Orders</h2>
+        <div class="orders-header">
+          <div>
+            <h2>Recent Orders</h2>
+            <p>Track and manage your latest orders.</p>
+          </div>
+
+          <a href="#" class="view-all">View all orders →</a>
+        </div>
+
         <table>
           <thead>
             <tr>
@@ -57,27 +96,30 @@
               <th>Status</th>
             </tr>
           </thead>
+
           <tbody>
             <tr>
-              <td>#OS001</td>
+              <td class="order-id">#OS001</td>
               <td>Alex</td>
               <td>LINE</td>
               <td>฿850</td>
-              <td>Pending</td>
+              <td><span class="status-badge pending">Pending</span></td>
             </tr>
+
             <tr>
-              <td>#OS002</td>
+              <td class="order-id">#OS002</td>
               <td>Sarah</td>
               <td>Instagram</td>
               <td>฿1,200</td>
-              <td>Completed</td>
+              <td><span class="status-badge completed">Completed</span></td>
             </tr>
+
             <tr>
-              <td>#OS003</td>
+              <td class="order-id">#OS003</td>
               <td>John</td>
               <td>LINE</td>
               <td>฿650</td>
-              <td>Processing</td>
+              <td><span class="status-badge processing">Processing</span></td>
             </tr>
           </tbody>
         </table>

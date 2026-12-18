@@ -1,0 +1,299 @@
+
+/* =================================
+   KAORI STORE - POS SOFT LUXURY
+================================= */
+
+:root {
+  --pos-bg: #f7f4ee;
+  --pos-surface: #fffdf9;
+  --pos-sidebar: #f1ece2;
+  --pos-primary: #9b8061;
+  --pos-primary-light: #e9dfd0;
+  --pos-text: #453b30;
+  --pos-muted: #918578;
+  --pos-border: #e9e2d7;
+  --pos-success: #71836b;
+  --pos-radius: 16px;
+  --pos-shadow: 0 4px 20px rgba(75, 58, 39, 0.05);
+}
+
+/* BASE */
+
+body {
+  background: var(--pos-bg) !important;
+  color: var(--pos-text);
+  font-family: "Segoe UI", Arial, sans-serif;
+  line-height: 1.6;
+}
+
+/* MAIN CONTAINER */
+
+.container-fluid {
+  padding-left: 32px;
+  padding-right: 32px;
+}
+
+/* HEADINGS */
+
+h2, h3, h4, h5, h6 {
+  color: var(--pos-text);
+  font-weight: 600;
+}
+
+.text-secondary {
+  color: var(--pos-muted) !important;
+}
+
+/* CARDS */
+
+.card {
+  background: var(--pos-surface);
+  border: 1px solid var(--pos-border);
+  border-radius: var(--pos-radius);
+  box-shadow: var(--pos-shadow);
+}
+
+.card-body {
+  padding: 24px;
+}
+
+/* PRODUCT CARDS */
+
+#product-list .card {
+  height: 100%;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+#product-list .card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 24px rgba(75, 58, 39, 0.09);
+}
+
+/* BUTTONS */
+
+.btn {
+  border-radius: 10px;
+  font-weight: 500;
+  padding: 9px 16px;
+  transition: 0.2s ease;
+}
+
+.btn-success {
+  background: var(--pos-primary);
+  border-color: var(--pos-primary);
+  color: #fff;
+}
+
+.btn-success:hover,
+.btn-success:focus {
+  background: #80684d;
+  border-color: #80684d;
+  color: #fff;
+}
+
+.btn-primary {
+  background: var(--pos-primary);
+  border-color: var(--pos-primary);
+}
+
+.btn-outline-secondary {
+  color: var(--pos-text);
+  border-color: var(--pos-border);
+}
+
+/* FORMS */
+
+.form-control,
+.form-select {
+  border: 1px solid var(--pos-border);
+  border-radius: 10px;
+  padding: 11px 13px;
+  color: var(--pos-text);
+  background-color: var(--pos-surface);
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--pos-primary);
+  box-shadow: 0 0 0 3px rgba(155, 128, 97, 0.12);
+}
+
+/* TABLES */
+
+.table {
+  --bs-table-bg: transparent;
+  --bs-table-color: var(--pos-text);
+  margin-bottom: 0;
+}
+
+.table th {
+  background: #faf7f1;
+  color: var(--pos-muted);
+  font-weight: 600;
+  font-size: 13px;
+  border-bottom: 1px solid var(--pos-border);
+  white-space: nowrap;
+}
+
+.table td {
+  border-color: var(--pos-border);
+  vertical-align: middle;
+}
+
+.table-hover tbody tr:hover {
+  --bs-table-accent-bg: #faf7f1;
+}
+
+/* BADGES */
+
+.badge {
+  font-weight: 500;
+  border-radius: 20px;
+  padding: 7px 11px;
+}
+
+/* INVENTORY */
+
+.bg-light {
+  background: #f5f0e7 !important;
+}
+
+/* DIVIDERS */
+
+hr {
+  border-color: var(--pos-border);
+  opacity: 1;
+}
+
+/* MODALS */
+
+.modal-content {
+  background: var(--pos-surface);
+  border: 1px solid var(--pos-border);
+  border-radius: 18px;
+  box-shadow: 0 15px 45px rgba(50, 40, 30, 0.12);
+}
+
+.modal-header,
+.modal-footer {
+  border-color: var(--pos-border);
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 768px) {
+  .container-fluid {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .card-body {
+    padding: 18px;
+  }
+}
+
+/* =================================
+   POS SIDEBAR LAYOUT
+================================= */
+
+.pos-layout {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* Sidebar */
+.pos-sidebar {
+  width: 250px;
+  min-width: 250px;
+  min-height: 100vh;
+  background: var(--pos-sidebar);
+  border-right: 1px solid var(--pos-border);
+  padding: 28px 18px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+
+.sidebar-brand {
+  padding: 0 10px 30px;
+}
+
+.sidebar-brand h4 {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  margin-bottom: 4px;
+}
+
+.sidebar-brand small {
+  font-size: 10px;
+  color: var(--pos-muted);
+  letter-spacing: 1.5px;
+}
+
+.sidebar-section {
+  margin-bottom: 28px;
+}
+
+.sidebar-section > small {
+  display: block;
+  padding: 0 10px;
+  margin-bottom: 12px;
+  color: var(--pos-muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}
+
+.sidebar-link {
+  display: block;
+  padding: 11px 12px;
+  margin-bottom: 5px;
+  border-radius: 10px;
+  color: var(--pos-text);
+  text-decoration: none;
+  font-size: 14px;
+  transition: 0.2s ease;
+}
+
+.sidebar-link:hover {
+  background: rgba(155, 128, 97, 0.10);
+  color: var(--pos-primary);
+}
+
+.sidebar-link.active {
+  background: var(--pos-primary-light);
+  color: var(--pos-primary);
+  font-weight: 600;
+}
+
+/* Main Content */
+.pos-main {
+  flex: 1;
+  min-width: 0;
+  width: calc(100% - 250px);
+}
+
+/* Tablet / Mobile */
+@media (max-width: 768px) {
+  .pos-sidebar {
+    width: 190px;
+    min-width: 190px;
+    padding: 20px 10px;
+  }
+
+  .pos-main {
+    width: calc(100% - 190px);
+  }
+
+  .sidebar-link {
+    font-size: 12px;
+    gap: 8px;
+  }
+
+  .container-fluid {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
