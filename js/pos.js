@@ -34,11 +34,71 @@ const products = [
 ];
 
 // =================================
+// STOCK LOCAL STORAGE
+// =================================
+
+function loadProductStock() {
+  const savedStock = localStorage.getItem("osms_product_stock");
+
+  if (!savedStock) return;
+
+  try {
+    const stockData = JSON.parse(savedStock);
+
+    products.forEach((product) => {
+      const savedQuantity = stockData[product.id];
+
+      if (Number.isInteger(savedQuantity) && savedQuantity >= 0) {
+        product.stock = savedQuantity;
+      }
+    });
+  } catch (error) {
+    console.error("Could not load product stock:", error);
+  }
+}
+
+function saveProductStock() {
+  const stockData = {};
+
+  products.forEach((product) => {
+    stockData[product.id] = product.stock;
+  });
+
+  localStorage.setItem("osms_product_stock", JSON.stringify(stockData));
+}
+
+// Load stock when POS starts
+loadProductStock();
+
+// =================================
 // 2. SHOPPING CART
 // =================================
 
 let cart = [];
-let salesHistory = [];
+
+// Load sales history
+function loadSalesHistory() {
+  const savedSales = localStorage.getItem("osms_sales_history");
+
+  if (!savedSales) return [];
+
+  try {
+    return JSON.parse(savedSales).map((order) => ({
+      ...order,
+      date: new Date(order.date),
+    }));
+  } catch (error) {
+    console.error("Could not load sales history:", error);
+    return [];
+  }
+}
+
+let salesHistory = loadSalesHistory();
+
+// Save sales history
+function saveSalesHistory() {
+  localStorage.setItem("osms_sales_history", JSON.stringify(salesHistory));
+}
 
 // =================================
 // 3. RENDER PRODUCTS
@@ -400,7 +460,10 @@ function confirmCheckout() {
     product.stock -= item.quantity;
   });
 
+  saveProductStock();
+
   salesHistory.unshift(order);
+  saveSalesHistory();
   renderSalesHistory();
 
   // Show receipt
