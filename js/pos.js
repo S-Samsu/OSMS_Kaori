@@ -9,6 +9,7 @@ const products = [
     name: "Product A",
     price: 250,
     stock: 10,
+    status: "ACTIVE",
   },
   {
     id: 2,
@@ -16,6 +17,7 @@ const products = [
     name: "Product B",
     price: 350,
     stock: 8,
+    status: "ACTIVE",
   },
   {
     id: 3,
@@ -23,6 +25,7 @@ const products = [
     name: "Product C",
     price: 150,
     stock: 15,
+    status: "ACTIVE",
   },
   {
     id: 4,
@@ -30,6 +33,7 @@ const products = [
     name: "Product D",
     price: 450,
     stock: 5,
+    status: "ACTIVE",
   },
 ];
 
@@ -67,8 +71,42 @@ function saveProductStock() {
   localStorage.setItem("osms_product_stock", JSON.stringify(stockData));
 }
 
-// Load stock when POS starts
+// =================================
+// PRODUCT LOCAL STORAGE
+// =================================
+
+function loadProducts() {
+  const savedProducts = localStorage.getItem("osms_products");
+
+  if (!savedProducts) return;
+
+  try {
+    const parsedProducts = JSON.parse(savedProducts);
+
+    if (Array.isArray(parsedProducts)) {
+      products.splice(0, products.length, ...parsedProducts);
+    }
+  } catch (error) {
+    console.error("Could not load products:", error);
+  }
+}
+
+function saveProducts() {
+  localStorage.setItem("osms_products", JSON.stringify(products));
+}
+
+// Load products first, then load stock
+loadProducts();
 loadProductStock();
+
+// Set default status for existing products
+products.forEach((product) => {
+  if (!product.status) {
+    product.status = "ACTIVE";
+  }
+});
+
+saveProducts();
 
 // =================================
 // 2. SHOPPING CART
@@ -110,6 +148,7 @@ function renderProducts() {
   productList.innerHTML = "";
 
   products.forEach((product) => {
+    if (product.status !== "ACTIVE") return;
     const productCard = document.createElement("div");
 
     productCard.className = "col-12 col-sm-6 col-lg-4";
@@ -349,7 +388,10 @@ function renderInventory() {
 function addToCart(productId) {
   const product = products.find((p) => p.id === productId);
 
-  if (!product) return;
+  if (!product || product.status !== "ACTIVE") {
+    alert("This product is inactive.");
+    return;
+  }
 
   const cartItem = cart.find((item) => item.id === productId);
 
@@ -823,10 +865,6 @@ function printReceipt() {
   printWindow.document.close();
 }
 
-// =================================
-// 8. INITIALIZE POS
-// =================================
-
 renderProducts();
 renderCart();
 renderSalesHistory();
@@ -874,6 +912,167 @@ sidebarLinks.forEach((link) => {
 // PRODUCT MANAGEMENT
 // =================================
 
+// =================================
+// ADD PRODUCT
+// =================================
+
+let editingProductId = null;
+
+function openProductModal() {
+  // Clear previous values
+  document.getElementById("product-sku").value = "";
+  document.getElementById("product-name").value = "";
+  document.getElementById("product-price").value = "";
+  document.getElementById("product-stock").value = "";
+
+  // Reset modal title
+  document.getElementById("product-modal-title").textContent = "Add Product";
+
+  // Open modal
+  const modal = bootstrap.Modal.getOrCreateInstance(
+    document.getElementById("productModal"),
+  );
+
+  modal.show();
+}
+
+function editProduct(productId) {
+  const product = products.find((item) => item.id === productId);
+
+  if (!product) return;
+
+  editingProductId = productId;
+
+  document.getElementById("product-sku").value = product.sku;
+  document.getElementById("product-name").value = product.name;
+  document.getElementById("product-price").value = product.price;
+  document.getElementById("product-stock").value = product.stock;
+
+  document.getElementById("product-modal-title").textContent = "Edit Product";
+
+  const modal = bootstrap.Modal.getOrCreateInstance(
+    document.getElementById("productModal"),
+  );
+
+  modal.show();
+}
+
+function saveProduct() {
+  const sku = document.getElementById("product-sku").value.trim();
+  const name = document.getElementById("product-name").value.trim();
+  const price = Number(document.getElementById("product-price").value);
+  const stock = Number(document.getElementById("product-stock").value);
+
+  if (!sku || !name) {
+    alert("Please enter SKU and Product Name.");
+    return;
+  }
+
+  if (
+    document.getElementById("product-price").value.trim() === "" ||
+    !Number.isFinite(price) ||
+    price < 0
+  ) {
+    alert("Please enter a valid price.");
+    return;
+  }
+
+  if (
+    document.getElementById("product-stock").value.trim() === "" ||
+    !Number.isInteger(stock) ||
+    stock < 0
+  ) {
+    alert("Please enter a valid stock quantity.");
+    return;
+  }
+
+  const duplicateSKU = products.some(
+    (product) =>
+      product.sku.toLowerCase() === sku.toLowerCase() &&
+      product.id !== editingProductId,
+  );
+
+  if (duplicateSKU) {
+    alert("This SKU already exists.");
+    return;
+  }
+
+  // EDIT EXISTING PRODUCT
+  if (editingProductId !== null) {
+    const product = products.find((item) => item.id === editingProductId);
+
+    if (!product) return;
+
+    const oldStock = product.stock;
+
+    product.sku = sku;
+    product.name = name;
+    product.price = price;
+    product.stock = stock;
+
+    // Record stock adjustment
+    const stockDifference = stock - oldStock;
+
+    if (stockDifference !== 0) {
+      stockMovements.unshift({
+        id: "STK-" + Date.now(),
+        date: new Date(),
+        productId: product.id,
+        productName: name,
+        type: stockDifference > 0 ? "IN" : "OUT",
+        quantity: Math.abs(stockDifference),
+        reason: "Product Edit",
+      });
+    }
+
+    editingProductId = null;
+  } else {
+    // ADD NEW PRODUCT
+    const newId =
+      products.length > 0
+        ? Math.max(...products.map((product) => product.id)) + 1
+        : 1;
+
+    products.push({
+      id: newId,
+      sku,
+      name,
+      price,
+      stock,
+      status: "ACTIVE",
+    });
+
+    if (stock > 0) {
+      stockMovements.unshift({
+        id: "STK-" + Date.now(),
+        date: new Date(),
+        productId: newId,
+        productName: name,
+        type: "IN",
+        quantity: stock,
+        reason: "Initial Stock",
+      });
+    }
+  }
+
+  saveProducts();
+  saveProductStock();
+  saveStockMovements();
+
+  renderProducts();
+  renderProductManagement();
+  renderInventory();
+  renderStockMovements();
+
+  bootstrap.Modal.getOrCreateInstance(
+    document.getElementById("productModal"),
+  ).hide();
+
+  document.getElementById("product-modal-title").textContent = "Add Product";
+
+  alert("Product saved successfully!");
+}
+
 function renderProductManagement() {
   const container = document.getElementById("product-management-list");
 
@@ -888,15 +1087,85 @@ function renderProductManagement() {
           <td>฿${Number(product.price).toFixed(2)}</td>
           <td>${product.stock}</td>
           <td>
-            <button class="btn btn-sm btn-outline-secondary" disabled>
-              Edit
-            </button>
-            <button class="btn btn-sm btn-outline-danger" disabled>
-              Delete
-            </button>
+          <span class="badge ${
+            product.status === "ACTIVE"
+              ? "text-bg-success"
+              : "text-bg-secondary"
+          }">
+          ${product.status}
+          </span>
+          </td>
+          <td>
+            <button class="btn btn-sm btn-outline-secondary" onclick="editProduct(${product.id})"> Edit </button>
+            <button class="btn btn-sm btn-outline-danger" onclick="deleteProduct(${product.id})"> Delete </button>
+            <button class="btn btn-sm btn-outline-warning" onclick="toggleProductStatus(${product.id})"> ${product.status === "ACTIVE" ? "Deactivate" : "Activate"} </button>
           </td>
         </tr>
       `;
     })
     .join("");
+}
+
+function deleteProduct(productId) {
+  const product = products.find((item) => item.id === productId);
+
+  if (!product) return;
+
+  // Prevent deleting products with sales history
+  const hasSales = salesHistory.some((order) =>
+    order.items.some((item) => item.id === productId),
+  );
+
+  if (hasSales) {
+    alert("Cannot delete a product with sales history.");
+    return;
+  }
+
+  // Confirm deletion
+  const confirmed = confirm(`Are you sure you want to delete ${product.name}?`);
+
+  if (!confirmed) return;
+
+  // Remove product
+  const productIndex = products.findIndex((item) => item.id === productId);
+
+  products.splice(productIndex, 1);
+
+  // Save updated data
+  saveProducts();
+  saveProductStock();
+
+  // Refresh UI
+  renderProducts();
+  renderProductManagement();
+  renderInventory();
+  renderStockMovements();
+
+  alert("Product deleted successfully!");
+}
+
+function toggleProductStatus(productId) {
+  const product = products.find((item) => item.id === productId);
+
+  if (!product) return;
+
+  const newStatus = product.status === "ACTIVE" ? "INACTIVE" : "ACTIVE";
+
+  const action = newStatus === "ACTIVE" ? "activate" : "deactivate";
+
+  const confirmed = confirm(
+    `Are you sure you want to ${action} ${product.name}?`,
+  );
+
+  if (!confirmed) return;
+
+  product.status = newStatus;
+
+  saveProducts();
+
+  renderProducts();
+  renderProductManagement();
+  renderInventory();
+
+  alert(`Product ${action}d successfully!`);
 }
