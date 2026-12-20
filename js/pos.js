@@ -106,6 +106,20 @@ products.forEach((product) => {
   }
 });
 
+// Set default values for existing products
+products.forEach((product) => {
+  if (!product.status) {
+    product.status = "ACTIVE";
+  }
+
+  // Existing products will track stock by default
+  if (product.trackStock === undefined) {
+    product.trackStock = true;
+  }
+});
+
+saveProducts();
+
 saveProducts();
 
 // =================================
@@ -166,9 +180,11 @@ function renderProducts() {
             ฿${product.price.toLocaleString("en-US")}
           </h4>
 
-          <span class="badge text-bg-success">
-            Stock: ${product.stock}
-          </span>
+          ${
+            product.trackStock === false
+              ? `<span class="badge text-bg-info">Made to Order</span>`
+              : `<span class="badge text-bg-success">Stock: ${product.stock}</span>`
+          }
 
           <button
             class="btn btn-primary w-100 mt-3"
@@ -218,18 +234,27 @@ function renderInventory() {
 
   const stockProduct = document.getElementById("stock-product");
 
+  // Products that track stock only
+  const stockProducts = products.filter(
+    (product) => product.trackStock !== false,
+  );
+
   // Product count
-  productCount.textContent = products.length;
+  productCount.textContent = stockProducts.length;
 
   // Total stock
-  const total = products.reduce((sum, product) => sum + product.stock, 0);
+  const total = stockProducts.reduce(
+    (sum, product) => sum + Number(product.stock || 0),
+    0,
+  );
 
+  totalStock.textContent = total;
   totalStock.textContent = total;
 
   // Stock overview
   stockList.innerHTML = "";
 
-  products.forEach((product) => {
+  stockProducts.forEach((product) => {
     const row = document.createElement("tr");
 
     row.innerHTML = `
@@ -291,6 +316,12 @@ function addStock() {
     return;
   }
 
+  // Prevent adding stock to Made to Order products
+  if (product.trackStock === false) {
+    alert("This product does not track stock.");
+    return;
+  }
+
   // Validate quantity
   if (!Number.isInteger(quantity) || quantity <= 0) {
     alert("Please enter a valid quantity.");
@@ -326,6 +357,7 @@ function addStock() {
   renderProducts();
   renderInventory();
   renderStockMovements();
+  renderDashboard();
 
   // Clear form
   document.getElementById("stock-quantity").value = "";
@@ -347,31 +379,43 @@ function renderInventory() {
 
   const stockProduct = document.getElementById("stock-product");
 
-  productCount.textContent = products.length;
+  // Products that track stock only
+  const stockProducts = products.filter(
+    (product) => product.trackStock !== false,
+  );
 
-  const total = products.reduce((sum, product) => sum + product.stock, 0);
+  // Product count
+  productCount.textContent = stockProducts.length;
+
+  // Total stock
+  const total = stockProducts.reduce(
+    (sum, product) => sum + Number(product.stock || 0),
+    0,
+  );
 
   totalStock.textContent = total;
 
+  // Stock overview
   stockList.innerHTML = "";
 
-  products.forEach((product) => {
+  stockProducts.forEach((product) => {
     const row = document.createElement("tr");
 
     row.innerHTML = `
-      <td>${product.name}</td>
-      <td>${product.sku}</td>
-      <td>${product.stock}</td>
-    `;
+    <td>${product.name}</td>
+    <td>${product.sku}</td>
+    <td>${product.stock}</td>
+  `;
 
     stockList.appendChild(row);
   });
 
+  // Product dropdown
   stockProduct.innerHTML = `
-    <option value="">Select Product</option>
-  `;
+  <option value="">Select Product</option>
+`;
 
-  products.forEach((product) => {
+  stockProducts.forEach((product) => {
     const option = document.createElement("option");
 
     option.value = product.id;
@@ -397,7 +441,7 @@ function addToCart(productId) {
 
   const currentQuantity = cartItem ? cartItem.quantity : 0;
 
-  if (currentQuantity >= product.stock) {
+  if (product.trackStock !== false && currentQuantity >= product.stock) {
     alert("Not enough stock!");
     return;
   }
@@ -462,6 +506,184 @@ function renderSalesHistory() {
 
     historyElement.appendChild(row);
   });
+}
+// =================================
+// DASHBOARD
+// =================================
+
+function renderDashboard() {
+  const today = new Date();
+
+  // Today's Sales
+  const todaySales = salesHistory.reduce((sum, order) => {
+    const orderDate = new Date(order.date);
+
+    const isToday =
+      orderDate.getFullYear() === today.getFullYear() &&
+      orderDate.getMonth() === today.getMonth() &&
+      orderDate.getDate() === today.getDate();
+
+    return isToday ? sum + Number(order.total || 0) : sum;
+  }, 0);
+
+  document.getElementById("dashboard-today-sales").textContent =
+    `฿${todaySales.toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+    })}`;
+
+  // Total Orders
+  document.getElementById("dashboard-total-orders").textContent =
+    salesHistory.length;
+
+  // Total Products
+  document.getElementById("dashboard-total-products").textContent =
+    products.length;
+
+  // Total Stock (stock-tracked products only)
+  const stockProducts = products.filter(
+    (product) => product.trackStock !== false,
+  );
+
+  const totalStock = stockProducts.reduce(
+    (sum, product) => sum + Number(product.stock || 0),
+    0,
+  );
+
+  document.getElementById("dashboard-total-stock").textContent =
+    totalStock.toLocaleString("en-US");
+
+  renderSalesChart();
+}
+
+// =================================
+// SALES CHART
+// =================================
+
+let salesChart = null;
+
+function renderSalesChart() {
+  const canvas = document.getElementById("sales-chart");
+
+  if (!canvas) return;
+
+  const labels = [];
+  const salesData = [];
+
+  for (let i = 6; i >= 0; i--) {
+    const date = new Date();
+    date.setDate(date.getDate() - i);
+
+    const daySales = salesHistory.reduce((sum, order) => {
+      const orderDate = new Date(order.date);
+
+      const isSameDay =
+        orderDate.getFullYear() === date.getFullYear() &&
+        orderDate.getMonth() === date.getMonth() &&
+        orderDate.getDate() === date.getDate();
+
+      return isSameDay ? sum + Number(order.total || 0) : sum;
+    }, 0);
+
+    labels.push(
+      date.toLocaleDateString("en-US", {
+        day: "2-digit",
+        month: "short",
+      }),
+    );
+
+    salesData.push(daySales);
+  }
+
+  if (salesChart) {
+    salesChart.destroy();
+  }
+
+  salesChart = new Chart(canvas, {
+    type: "bar",
+    data: {
+      labels: labels,
+      datasets: [
+        {
+          label: "Sales (฿)",
+          data: salesData,
+          backgroundColor: "#b89b72",
+          borderRadius: 6,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      plugins: {
+        legend: {
+          display: true,
+        },
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+        },
+      },
+    },
+  });
+}
+
+function exportSales() {
+  if (salesHistory.length === 0) {
+    alert("No sales data to export.");
+    return;
+  }
+
+  const headers = [
+    "Order No.",
+    "Date",
+    "Payment",
+    "Product SKU",
+    "Product Name",
+    "Quantity",
+    "Unit Price",
+    "Line Total",
+    "Order Total",
+  ];
+
+  const rows = [];
+
+  salesHistory.forEach((order) => {
+    order.items.forEach((item) => {
+      rows.push([
+        order.id,
+        order.date.toLocaleString("en-GB"),
+        order.method,
+        item.sku || "",
+        item.name || "",
+        item.quantity,
+        item.price,
+        item.price * item.quantity,
+        order.total,
+      ]);
+    });
+  });
+
+  const csvContent = [headers, ...rows]
+    .map((row) =>
+      row.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(","),
+    )
+    .join("\r\n");
+
+  const blob = new Blob(["\uFEFF" + csvContent], {
+    type: "text/csv;charset=utf-8;",
+  });
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+
+  link.href = url;
+  link.download = "KAORI_Sales_History.csv";
+  link.click();
+
+  URL.revokeObjectURL(url);
+
+  alert("Sales data exported successfully!");
 }
 
 function viewSale(orderId) {
@@ -553,7 +775,7 @@ function updateQuantity(productId, change) {
 
   const newQuantity = cartItem.quantity + change;
 
-  if (newQuantity > product.stock) {
+  if (product.trackStock !== false && newQuantity > product.stock) {
     alert("Not enough stock!");
     return;
   }
@@ -677,7 +899,12 @@ function confirmCheckout() {
   for (const item of cart) {
     const product = products.find((p) => p.id === item.id);
 
-    if (!product || item.quantity > product.stock) {
+    if (!product) {
+      alert("Product not found!");
+      return;
+    }
+
+    if (product.trackStock !== false && item.quantity > product.stock) {
       alert("Insufficient stock!");
       return;
     }
@@ -697,6 +924,9 @@ function confirmCheckout() {
   // Deduct stock and record stock movement
   order.items.forEach((item) => {
     const product = products.find((p) => p.id === item.id);
+
+    // Skip stock deduction for Made to Order products
+    if (product.trackStock === false) return;
 
     product.stock -= item.quantity;
 
@@ -723,6 +953,7 @@ function confirmCheckout() {
   renderSalesHistory();
   renderProducts();
   renderInventory();
+  renderDashboard();
   renderStockMovements();
 
   // Prepare receipt
@@ -871,6 +1102,7 @@ renderSalesHistory();
 renderInventory();
 renderStockMovements();
 renderProductManagement();
+renderDashboard();
 
 // =================================
 // SIDEBAR NAVIGATION
@@ -925,6 +1157,13 @@ function openProductModal() {
   document.getElementById("product-price").value = "";
   document.getElementById("product-stock").value = "";
 
+  // Reset Track Stock
+  document.getElementById("product-track-stock").value = "true";
+  handleTrackStockChange();
+
+  // Reset editing mode
+  editingProductId = null;
+
   // Reset modal title
   document.getElementById("product-modal-title").textContent = "Add Product";
 
@@ -948,6 +1187,12 @@ function editProduct(productId) {
   document.getElementById("product-price").value = product.price;
   document.getElementById("product-stock").value = product.stock;
 
+  // Load Track Stock setting
+  document.getElementById("product-track-stock").value =
+    product.trackStock === false ? "false" : "true";
+
+  handleTrackStockChange();
+
   document.getElementById("product-modal-title").textContent = "Edit Product";
 
   const modal = bootstrap.Modal.getOrCreateInstance(
@@ -961,7 +1206,12 @@ function saveProduct() {
   const sku = document.getElementById("product-sku").value.trim();
   const name = document.getElementById("product-name").value.trim();
   const price = Number(document.getElementById("product-price").value);
-  const stock = Number(document.getElementById("product-stock").value);
+
+  const trackStock =
+    document.getElementById("product-track-stock").value === "true";
+
+  const stockInput = document.getElementById("product-stock");
+  const stock = trackStock ? Number(stockInput.value) : 0;
 
   if (!sku || !name) {
     alert("Please enter SKU and Product Name.");
@@ -978,9 +1228,8 @@ function saveProduct() {
   }
 
   if (
-    document.getElementById("product-stock").value.trim() === "" ||
-    !Number.isInteger(stock) ||
-    stock < 0
+    trackStock &&
+    (stockInput.value.trim() === "" || !Number.isInteger(stock) || stock < 0)
   ) {
     alert("Please enter a valid stock quantity.");
     return;
@@ -1004,25 +1253,29 @@ function saveProduct() {
     if (!product) return;
 
     const oldStock = product.stock;
+    const oldTrackStock = product.trackStock !== false;
 
     product.sku = sku;
     product.name = name;
     product.price = price;
+    product.trackStock = trackStock;
     product.stock = stock;
 
-    // Record stock adjustment
-    const stockDifference = stock - oldStock;
+    // Record stock adjustment only when stock tracking is enabled
+    if (trackStock) {
+      const stockDifference = oldTrackStock ? stock - oldStock : stock;
 
-    if (stockDifference !== 0) {
-      stockMovements.unshift({
-        id: "STK-" + Date.now(),
-        date: new Date(),
-        productId: product.id,
-        productName: name,
-        type: stockDifference > 0 ? "IN" : "OUT",
-        quantity: Math.abs(stockDifference),
-        reason: "Product Edit",
-      });
+      if (stockDifference !== 0) {
+        stockMovements.unshift({
+          id: "STK-" + Date.now(),
+          date: new Date(),
+          productId: product.id,
+          productName: name,
+          type: "IN",
+          quantity: stockDifference,
+          reason: "Product Edit",
+        });
+      }
     }
 
     editingProductId = null;
@@ -1039,10 +1292,11 @@ function saveProduct() {
       name,
       price,
       stock,
+      trackStock,
       status: "ACTIVE",
     });
 
-    if (stock > 0) {
+    if (trackStock && stock > 0) {
       stockMovements.unshift({
         id: "STK-" + Date.now(),
         date: new Date(),
@@ -1063,6 +1317,7 @@ function saveProduct() {
   renderProductManagement();
   renderInventory();
   renderStockMovements();
+  renderDashboard();
 
   bootstrap.Modal.getOrCreateInstance(
     document.getElementById("productModal"),
@@ -1085,7 +1340,9 @@ function renderProductManagement() {
           <td>${product.sku}</td>
           <td>${product.name}</td>
           <td>฿${Number(product.price).toFixed(2)}</td>
-          <td>${product.stock}</td>
+          <td>${
+            product.trackStock === false ? "Made to Order" : product.stock
+          }</td>
           <td>
           <span class="badge ${
             product.status === "ACTIVE"
@@ -1136,10 +1393,12 @@ function deleteProduct(productId) {
   saveProductStock();
 
   // Refresh UI
+  // Refresh UI
   renderProducts();
   renderProductManagement();
   renderInventory();
   renderStockMovements();
+  renderDashboard();
 
   alert("Product deleted successfully!");
 }
@@ -1168,4 +1427,20 @@ function toggleProductStatus(productId) {
   renderInventory();
 
   alert(`Product ${action}d successfully!`);
+}
+
+// =================================
+// TRACK STOCK CONTROL
+// =================================
+
+function handleTrackStockChange() {
+  const trackStock = document.getElementById("product-track-stock").value;
+  const stockInput = document.getElementById("product-stock");
+
+  if (trackStock === "false") {
+    stockInput.value = 0;
+    stockInput.disabled = true;
+  } else {
+    stockInput.disabled = false;
+  }
 }

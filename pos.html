@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>OSMS - POS</title>
+    <title>KAORI</title>
 
     <!-- Bootstrap CSS -->
     <link
@@ -39,7 +39,7 @@
         <div class="sidebar-section">
           <small>MANAGEMENT</small>
 
-          <a href="#" class="sidebar-link"> Reports </a>
+          <a href="#" class="sidebar-link" data-page="dashboard"> Dashboard </a>
 
           <a href="#" class="sidebar-link"> Settings </a>
         </div>
@@ -249,7 +249,16 @@
                     <div
                       class="d-flex justify-content-between align-items-center mb-3"
                     >
-                      <h4 class="mb-0">Sales History</h4>
+                      <div class="d-flex align-items-center gap-2">
+                        <h4 class="mb-0">Sales History</h4>
+
+                        <button
+                          class="btn btn-success btn-sm"
+                          onclick="exportSales()"
+                        >
+                          Export Sales
+                        </button>
+                      </div>
                       <span class="badge text-bg-primary" id="sales-count">
                         0 Orders
                       </span>
@@ -286,6 +295,60 @@
                     </div>
                   </div>
                 </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Dashboard -->
+          <section id="page-dashboard" class="pos-page d-none">
+            <div class="mb-4">
+              <h2>Dashboard</h2>
+              <p class="text-secondary">Store Overview</p>
+            </div>
+
+            <div class="row g-3">
+              <div class="col-md-6 col-lg-3">
+                <div class="card shadow-sm">
+                  <div class="card-body">
+                    <p class="text-secondary mb-1">Today's Sales</p>
+                    <h3 id="dashboard-today-sales">฿0.00</h3>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-md-6 col-lg-3">
+                <div class="card shadow-sm">
+                  <div class="card-body">
+                    <p class="text-secondary mb-1">Total Orders</p>
+                    <h3 id="dashboard-total-orders">0</h3>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-md-6 col-lg-3">
+                <div class="card shadow-sm">
+                  <div class="card-body">
+                    <p class="text-secondary mb-1">Products</p>
+                    <h3 id="dashboard-total-products">0</h3>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-md-6 col-lg-3">
+                <div class="card shadow-sm">
+                  <div class="card-body">
+                    <p class="text-secondary mb-1">Total Stock</p>
+                    <h3 id="dashboard-total-stock">0</h3>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Sales Chart -->
+            <div class="card shadow-sm mt-4">
+              <div class="card-body">
+                <h5 class="mb-3">Sales Overview</h5>
+                <canvas id="sales-chart"></canvas>
               </div>
             </div>
           </section>
@@ -483,6 +546,18 @@
             </div>
 
             <div class="mb-3">
+              <label class="form-label">Track Stock</label>
+              <select
+                id="product-track-stock"
+                class="form-select"
+                onchange="handleTrackStockChange()"
+              >
+                <option value="true" selected>Yes - Track Stock</option>
+                <option value="false">No - Made to Order</option>
+              </select>
+            </div>
+
+            <div class="mb-3">
               <label class="form-label">Initial Stock</label>
               <input
                 type="number"
@@ -508,7 +583,10 @@
       </div>
     </div>
 
-    <!-- Our JavaScript -->
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- POS JavaScript -->
     <script src="js/pos.js"></script>
   </body>
 </html>
